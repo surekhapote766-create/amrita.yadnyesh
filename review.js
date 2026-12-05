@@ -1,11 +1,3 @@
-const reviewMaps = [
-  [["Understand","Identify input, output and constraints"],["Design","Write pseudocode or choose a data structure"],["Verify","Trace normal, boundary and invalid inputs"]],
-  [["Input","Capture signals, text or stored records"],["Process","Instructions work on data in memory"],["Output","Display, transmit or store the result"]],
-  [["Represent","Define variables and units"],["Calculate","Choose a model and solve"],["Interpret","Check assumptions and explain the result"]],
-  [["Plan","Set a measurable objective"],["Act","Organize, staff and direct the work"],["Review","Compare performance with the objective"]],
-  [["Purpose","Decide what the audience should understand or do"],["Message","Choose a structure, tone and medium"],["Feedback","Check understanding and revise"]]
-];
-
 const examPractice = [
   [
     ["An attendance system accepts a list of marks. Design an algorithm that reports the count of valid marks and their mean. Handle an empty list and values outside 0–100.", "6 marks. Specify valid input and return values (1), initialize count and sum (1), traverse and validate each mark (2), guard division by zero (1), and show a test case such as [40, 110, 60] → count 2 and mean 50 (1)."],

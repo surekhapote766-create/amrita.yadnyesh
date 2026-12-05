@@ -1,6 +1,14 @@
 const $ = selector => document.querySelector(selector);
 const titles = subjectNames;
 const outline = "https://webfiles.amrita.edu/2025/12/bca-ahead-curriculum-and-syllabus.pdf";
+const sourcePages = [19,17,12,15,10];
+const courseReferences = [
+  [["Python language reference","https://docs.python.org/3/reference/expressions.html"]],
+  [["NIST authentication guidance","https://pages.nist.gov/800-63-4/sp800-63b/authenticators/"]],
+  [["NIST normal distribution reference","https://www.itl.nist.gov/div898/handbook/eda/section3/eda3661.htm"]],
+  [],
+  [["LinkedIn profile guide","https://www.linkedin.com/help/linkedin/answer/a554351"]]
+];
 const storageKey = "bca-study-desk-v2";
 const hour = 3600000;
 const foods = [
@@ -8,7 +16,7 @@ const foods = [
   {name:"Rice bowl", cost:12, boost:40},
   {name:"Festival platter", cost:22, boost:80}
 ];
-const makeSave = () => ({points:0, solved:{}, daily:{}, cursors:{}, lastSubject:0, pet:{fullness:75, at:Date.now()}});
+const makeSave = () => ({points:0, solved:{}, daily:{}, cursors:{}, review:{}, lastSubject:0, pet:{fullness:75, at:Date.now()}});
 const validNumber = n => Number.isSafeInteger(n) && n >= 0;
 function validate(data) {
   const record = object => object && typeof object === "object" && !Array.isArray(object);
@@ -17,6 +25,7 @@ function validate(data) {
     Object.values(data.solved).every(value => value === true) &&
     Object.values(data.daily).every(value => value === true) &&
     Object.values(data.cursors).every(validNumber) &&
+    (data.review === undefined || (record(data.review) && Object.values(data.review).every(value => value === true))) &&
     (data.lastSubject === undefined || (validNumber(data.lastSubject) && data.lastSubject < titles.length)) &&
     record(data.pet) && validNumber(data.pet.fullness) && data.pet.fullness <= 100 &&
     validNumber(data.pet.at) && data.pet.at <= Date.now();
@@ -43,6 +52,7 @@ const day = () => new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Kolkata",year
 let shownDay = day();
 let mode = "notes";
 let recall = 0;
+let reviewOnly = false;
 let displayedFullness;
 
 function add(parent, tag, text, className) {
@@ -149,7 +159,7 @@ function quiz(parent, entries, seed, onScore) {
       add(label,"span",option);
     });
     const feedback = add(field,"p",null,"feedback");
-    return {correct,explanation,feedback};
+    return {correct,explanation,feedback,field};
   });
   add(form,"button","Check answers","primary").type = "submit";
   const status = add(form,"p",null,"feedback");
@@ -158,9 +168,10 @@ function quiz(parent, entries, seed, onScore) {
     event.preventDefault();
     const selections = new FormData(form);
     let score = 0;
-    checks.forEach(({correct,explanation,feedback},index) => {
+    checks.forEach(({correct,explanation,feedback,field},index) => {
       const right = selections.get("q-" + index) === correct;
       score += Number(right);
+      field.dataset.result = right ? "correct" : "review";
       feedback.textContent = (right ? "Correct. " : "Review. ") + explanation;
     });
     status.textContent = score + " / " + checks.length + " correct. " + onScore(score);
@@ -204,6 +215,11 @@ function drawNotes(list) {
     add(section,"h3",heading);
     add(section,"p",body);
   });
+  const references = add(article,"details",null,"lesson-references");
+  add(references,"summary","Course references");
+  const referenceList = add(references,"ul");
+  link(add(referenceList,"li"),"Amrita R25 syllabus",outline + "#page=" + sourcePages[courseIndex()]);
+  courseReferences[courseIndex()].forEach(([label,url]) => link(add(referenceList,"li"),label,url));
   const side = add(layout,"section",null,"panel quiz-card");
   add(side,"h2","Check understanding");
   const reward = add(side,"p",save.solved[key(index)] ? "Passed · points earned" : "Earn 10 points on your first correct answer.","kicker");
@@ -240,43 +256,95 @@ function drawPractice(list) {
   });
 }
 function drawRecall(list) {
-  const {title,recall:[prompt,answer],sections} = list[recall];
-  const slide = add(content,"article",null,"panel slide");
-  add(slide,"p","Recall slide " + (recall+1) + " of " + list.length,"kicker");
-  add(slide,"h2",title);
-  const map = add(slide,"figure",null,"study-map");
-  const points = topicMaps.find(([pattern]) => pattern.test(title))?.[1];
-  add(map,"figcaption",points ? "Worked concept map" : "Subject review map");
-  const steps = add(map,"ol");
-  (points || reviewMaps[courseIndex()]).forEach(([heading,description]) => {
-    const step = add(steps,"li");
-    add(step,"strong",heading);
-    add(step,"p",description);
+  const flagged = save.review || {};
+  const all = list.map((_, index) => index);
+  const review = all.filter(index => flagged[key(index)]);
+  const deck = reviewOnly ? review : all;
+  const toolbar = add(content,"div",null,"recall-toolbar");
+  const filter = button(toolbar,reviewOnly ? "Show all cards" : "Review again (" + review.length + ")", () => {
+    reviewOnly = !reviewOnly;
+    render();
+    content.querySelector(".recall-toolbar button").focus();
   });
-  const diagram = add(slide,"div",null,"diagram");
-  const question = add(diagram,"div");
-  add(question,"strong","Recall");
-  add(question,"p",prompt);
-  add(diagram,"span","⇢").setAttribute("aria-hidden","true");
-  const solution = add(diagram,"div");
-  add(solution,"strong","Check");
-  const answerText = add(solution,"p",answer);
+  filter.setAttribute("aria-pressed",String(reviewOnly));
+  if (!deck.length) {
+    add(content,"p","Mark cards for review and they’ll appear here.","panel");
+    return;
+  }
+  if (!deck.includes(recall)) recall = deck[0];
+  const position = deck.indexOf(recall);
+  const {title,recall:[prompt,answer]} = list[recall];
+  const picker = add(toolbar,"select");
+  picker.setAttribute("aria-label","Recall card");
+  deck.forEach(index => {add(picker,"option",list[index].title).value = index;});
+  picker.value = recall;
+  function move(index, focusTarget) {
+    recall = index;
+    render();
+    content.querySelector(focusTarget)?.focus();
+  }
+  picker.onchange = () => move(Number(picker.value),".recall-toolbar select");
+
+  const slide = add(content,"article",null,"paper-slide");
+  slide.tabIndex = -1;
+  add(slide,"p","Card " + (position+1) + " of " + deck.length,"kicker");
+  add(slide,"h2",title.replace(/^\d+\.\s+/,""));
+  const summary = add(slide,"section",null,"recall-note");
+  add(summary,"h3","Remember");
+  add(summary,"p",recallNotes[courseIndex()][recall]);
+  const challenge = add(slide,"section",null,"recall-challenge");
+  add(challenge,"h3","Test yourself");
+  add(challenge,"p",prompt);
+  const answerText = add(challenge,"p",answer,"recall-answer");
+  answerText.id = "recall-answer";
   answerText.hidden = true;
-  const reveal = button(solution,"Reveal answer", () => {
+  const reveal = button(challenge,"Reveal answer", () => {
     answerText.hidden = !answerText.hidden;
     reveal.textContent = answerText.hidden ? "Reveal answer" : "Hide answer";
     reveal.setAttribute("aria-expanded",String(!answerText.hidden));
-  });
+  },"primary");
+  reveal.setAttribute("aria-controls",answerText.id);
   reveal.setAttribute("aria-expanded","false");
-  const source = add(slide,"details");
-  add(source,"summary","Review the concept");
-  add(source,"p",sections[0][1]);
+
+  const points = topicMaps.find(([pattern]) => pattern.test(title))?.[1];
+  if (points) {
+    const details = add(slide,"details");
+    add(details,"summary","Show worked concept map");
+    const map = add(details,"figure",null,"study-map");
+    const steps = add(map,"ol");
+    points.forEach(([heading,description]) => {
+      const step = add(steps,"li");
+      add(step,"strong",heading);
+      add(step,"p",description);
+    });
+  }
   const controls = add(slide,"div",null,"controls");
-  [["Previous slide",-1],["Next slide",1]].forEach(([label,direction]) => button(controls,label,() => {
-    recall = (recall + direction + list.length) % list.length;
+  const advance = (delta,focusTarget) => move(deck[(position+delta+deck.length)%deck.length],focusTarget);
+  button(controls,"Previous card",() => advance(-1,".recall-prev"),"recall-prev");
+  button(controls,"Next card",() => advance(1,".recall-next"),"recall-next");
+  const index = recall;
+  button(controls,flagged[key(index)] ? "Remove from review" : "Mark for review", () => {
+    save.review ??= {};
+    if (save.review[key(index)]) delete save.review[key(index)];
+    else save.review[key(index)] = true;
+    persist();
     render();
-    [...content.querySelectorAll("button")].find(node => node.textContent === label).focus();
-  }));
+    (content.querySelector(".recall-flag") || content.querySelector(".recall-toolbar button")).focus();
+  },"recall-flag");
+  button(controls,"Open full notes", () => {
+    save.cursors[courseIndex()] = index;
+    mode = "notes";
+    persist();
+    render();
+    content.querySelector(".lesson-tools select").focus();
+  });
+  slide.addEventListener("keydown",event => {
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      advance(event.key === "ArrowLeft" ? -1 : 1,".paper-slide");
+    }
+  });
 }
 function drawPapers() {
   const panel = add(content,"section",null,"panel");
@@ -309,6 +377,7 @@ selector.selectedIndex = save.lastSubject ?? 0;
 selector.onchange = () => {
   save.lastSubject = courseIndex();
   recall = 0;
+  reviewOnly = false;
   persist();
   render();
 };
@@ -336,6 +405,7 @@ $("#import").onchange = async event => {
     save = incoming;
     selector.selectedIndex = save.lastSubject ?? 0;
     recall = 0;
+    reviewOnly = false;
     persist("Progress restored from backup.");
     render();
     updatePet();
