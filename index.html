@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#eff4ea">
+<title>BCA Study Desk</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="topics.js"></script>
+<script defer src="computer.js"></script>
+<script defer src="algorithm.js"></script>
+<script defer src="math.js"></script>
+<script defer src="english.js"></script>
+<script defer src="management.js"></script>
+<script defer src="review.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to study content</a>
+<header class="masthead"><div class="frame top"><a class="brand" href="./"><span aria-hidden="true">✳</span> BCA Study Desk</a><div id="wallet" class="wallet" aria-live="polite"></div></div></header>
+<main id="main" class="frame">
+<section class="hero"><div><p class="eyebrow">AMRITA ONLINE · BCA TERM I</p><h1>Make study time count.</h1><p>Read a lesson, check your understanding, and earn points to feed your study pet.</p></div><div class="hero-art" aria-hidden="true"><i></i><i></i><i></i><span>✦</span></div></section>
+<div class="study-bar"><div><label for="subject">Subject</label><select id="subject"></select></div><div id="progress"></div></div>
+<nav id="modes" aria-label="Study modes">
+<button data-mode="notes">Notes</button><button data-mode="daily">Daily quiz</button><button data-mode="practice">Practice</button><button data-mode="recall">Recall slides</button><button data-mode="papers">Past papers</button>
+</nav>
+<section id="content"></section>
+<footer><p id="save-status" role="status">Progress is saved on this browser.</p><button id="export">Export progress</button> <label class="import-button">Import progress<input id="import" type="file" accept=".json,application/json"></label></footer>
+</main>
+<aside class="pet-dock" aria-label="Study pet">
+<section id="pet-shop" class="pet-shop" hidden><div class="shop-heading"><h2>Feed Pip</h2><button id="close-pet" aria-label="Close pet shop">×</button></div><p id="pet-status"></p><meter id="fullness" min="0" max="100" value="75" aria-label="Fullness"></meter><div id="food"></div><p id="pet-message" role="status"></p></section>
+<button id="pet-toggle" aria-controls="pet-shop" aria-expanded="false"><span id="pet-face" aria-hidden="true"></span><span id="pet-label">Pip</span></button>
+</aside>
+</body></html>
+
